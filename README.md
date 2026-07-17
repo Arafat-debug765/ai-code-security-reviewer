@@ -1,160 +1,150 @@
-# AI Code Security Reviewer
+<div align="center">
 
-AI-powered security review for indie hackers and small teams. Combines Semgrep static analysis with Claude as a false-positive filter, then posts findings as PR comments on GitHub.
+<img src="./public/favicon.svg" width="72" height="72" alt="AI Code Security Viewer logo" />
 
-> **Status: Weekend 1 deliverable.** The CLI scanner is fully functional. The GitHub App, Next.js dashboard, and Stripe billing are scaffolded for Weekends 2–4. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+# AI Code Security Viewer
+
+### Catch security bugs before they ship.
+
+AI-powered security review on **every pull request**. Semgrep finds the candidates, Claude kills the false positives — you get real, exploitable findings as PR comments, without the noise of enterprise SAST.
+
+<p>
+  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-34D399?style=flat-square" />
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000?style=flat-square&logo=next.js" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-22D3EE?style=flat-square&logo=react" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Powered by Claude" src="https://img.shields.io/badge/Filtered_by-Claude-A78BFA?style=flat-square" />
+  <img alt="Semgrep" src="https://img.shields.io/badge/Recall-Semgrep-1B1F23?style=flat-square" />
+  <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-FBBF24?style=flat-square" />
+</p>
+
+<img src="./public/og.png" width="820" alt="AI Code Security Viewer — catch security bugs before they ship" />
+
+</div>
 
 ---
 
 ## Why this exists
 
-Enterprise SAST tools (Snyk, Veracode, Semgrep Pro) cost hundreds per developer per month and drown small teams in false positives. Indie hackers shipping fast on Next.js + Supabase + Vercel have **no affordable, low-noise option** — yet they're the most exposed (leaked API keys, broken auth, IDOR bugs in public APIs).
+Enterprise SAST tools (Snyk, Veracode, Semgrep Pro) cost hundreds per developer per month and drown small teams in false positives. Indie hackers shipping fast on **Next.js + Supabase + Vercel** have no affordable, low-noise option — yet they're the most exposed: leaked API keys, broken auth, IDOR bugs in public APIs.
 
-This tool fills that gap with a focused ruleset for common indie-hacker stacks, plus an LLM filter that removes the obvious false positives before they hit your PR.
+This tool fills that gap with a focused ruleset for common indie-hacker stacks, plus an LLM filter that removes the obvious false positives **before** they hit your PR.
+
+```
+Pull request  ─▶  Semgrep (recall)  ─▶  Claude (precision)  ─▶  One clean PR comment
+                  10–50 candidates      drops false positives     real findings + fixes
+```
+
+Semgrep is the recall engine — fast, deterministic, finds candidates. Claude is the precision filter — kills the noise and explains what's left, in context, with a suggested fix. The combination is what makes it usable on real PRs without tuning developers out.
 
 ---
 
 ## What it catches
 
-- Hardcoded secrets and API keys (Anthropic, OpenAI, AWS, Stripe, GitHub, JWT)
-- Missing auth checks in Next.js API routes
-- IDOR (insecure direct object reference) in Prisma queries
-- SSRF and open redirects
-- SQL injection in raw queries
-- Insecure cookie flags, JWT misconfigurations
-- Wildcard CORS, eval/exec with user input
-- `NEXT_PUBLIC_*` env vars containing secrets
+| Class | Example |
+| --- | --- |
+| 🔑 **Hardcoded secrets** | Anthropic / OpenAI / AWS / Stripe / GitHub / JWT keys, incl. `NEXT_PUBLIC_*` leaks |
+| 🔒 **Missing auth checks** | API routes reading or mutating data without verifying the caller |
+| 🗄️ **IDOR** | User-supplied `id` trusted in Prisma / raw SQL without an ownership check |
+| 🌐 **SSRF & open redirects** | User-controlled URLs passed to `fetch` / `redirect` |
+| 🐛 **SQL & command injection** | Raw queries and `eval`/`exec` built from untrusted input |
+| 🍪 **Insecure config** | Wildcard CORS, missing cookie flags, weak JWT settings |
 
-See [`semgrep-rules/`](semgrep-rules/) for the full ruleset and add your own as you discover patterns.
+See [`semgrep-rules/`](semgrep-rules/) for the full ruleset — add your own patterns and Claude will filter and explain their findings just like the built-ins.
 
 ---
 
 ## Quick start (5 minutes)
 
-### Prerequisites
-
-1. **Node.js ≥ 20** — `node --version`
-2. **Semgrep** — `pipx install semgrep` or `brew install semgrep`. Verify with `semgrep --version`.
-3. **An Anthropic API key** — get one at https://console.anthropic.com. $20 of credit is enough for thousands of scans.
-
-### Setup
+**Prerequisites:** Node.js ≥ 20 · [Semgrep](https://semgrep.dev) (`pipx install semgrep`) · an [Anthropic API key](https://console.anthropic.com).
 
 ```bash
 # 1. Install deps
-npm install              # or pnpm install / yarn
+npm install
 
 # 2. Configure
 cp .env.example .env
-# Edit .env and paste your ANTHROPIC_API_KEY
+#    → paste your ANTHROPIC_API_KEY
 
-# 3. Run a scan on any local repo
+# 3. Scan any local repo
 npm run scan -- ./path/to/some/repo
 
-# 4. See the bench / cost breakdown
+# 4. See the cost / token breakdown
 npm run scan -- ./path/to/some/repo --bench
 
 # 5. Preview the PR comment it would post
 npm run scan -- ./path/to/some/repo --preview
 ```
 
-That's it. The CLI doesn't need GitHub or a database. Use it to iterate on the prompt and ruleset before wiring up the GitHub App.
+The CLI needs neither GitHub nor a database — use it to iterate on the prompt and ruleset before wiring up the GitHub App.
+
+### Run the web app
+
+```bash
+npm run dev            # marketing site + local review tool at http://localhost:3000
+npm run build && npm start   # production build
+```
+
+---
+
+## Cost per scan
+
+Default model: `claude-sonnet-4-5` ($3 / $15 per million input / output tokens).
+
+A typical PR scan (~5 candidates) uses ~5,000 input + ~1,000 output tokens ≈ **$0.03**. A free-tier user doing 50 scans/month costs about **$1.50** in API fees — comfortably under a $19/repo/month paid plan. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
 
 ---
 
 ## Project layout
 
 ```
-ai-code-security-reviewer/
-├── src/
-│   ├── lib/
-│   │   ├── claude.ts       # LLM filter (sends findings to Claude)
-│   │   ├── semgrep.ts      # Semgrep CLI wrapper
-│   │   ├── scanner.ts      # Orchestrator: Semgrep → Claude → results
-│   │   ├── github.ts       # PR comment posting + comment rendering
-│   │   └── db.ts           # Prisma client
-│   ├── prompts/
-│   │   └── security-review.ts   # The system prompt (most important file)
-│   ├── app/
-│   │   ├── page.tsx                              # Landing page
-│   │   ├── dashboard/page.tsx                    # Dashboard (Weekend 3)
-│   │   └── api/github/webhook/route.ts           # GitHub webhook (Weekend 2)
-│   └── types/index.ts
-├── semgrep-rules/        # Custom ruleset (the seed for detection quality)
-│   ├── secrets.yaml
-│   ├── auth.yaml
-│   ├── ssrf.yaml
-│   └── injection.yaml
-├── scripts/
-│   └── scan-local.ts     # The Weekend 1 CLI you can run right now
-├── prisma/schema.prisma
-└── docs/
-    ├── SETUP.md          # Full setup including GitHub App + Vercel deploy
-    ├── ARCHITECTURE.md   # How the pipeline works
-    └── ROADMAP.md        # Weekend-by-weekend plan
+src/
+  app/                     # Next.js App Router — marketing site, review tool, API routes
+  components/site/         # Navbar, Footer, animated hero, 3D scan visual, scroll-reveal
+  lib/
+    scanner.ts             # Orchestrator: Semgrep → Claude → results
+    semgrep.ts             # Semgrep CLI wrapper
+    claude.ts              # LLM false-positive filter
+    github.ts              # PR comment posting
+    review-store.ts        # Local review-tool data (path-traversal hardened)
+  prompts/
+    security-review.ts     # The system prompt (the most important file)
+semgrep-rules/             # Custom ruleset — the seed for detection quality
+scripts/scan-local.ts      # The CLI you can run today
 ```
+
+Full details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · setup in [`docs/SETUP.md`](docs/SETUP.md) · plan in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
-## How it works
+## Tech & production notes
 
-```
-Pull request opened
-       │
-       ▼
-┌──────────────┐    ┌─────────────────────┐    ┌──────────────────┐
-│ Webhook      │───▶│ Semgrep             │───▶│ Claude filter    │
-│ receiver     │    │ (custom ruleset)    │    │ (false-positive  │
-│              │    │                     │    │  rejection +     │
-│              │    │ ~10–50 candidates   │    │  fix suggestion) │
-└──────────────┘    └─────────────────────┘    └────────┬─────────┘
-                                                        │
-                                                        ▼
-                                              ┌──────────────────┐
-                                              │ PR comment       │
-                                              │ (collapsible     │
-                                              │  per finding)    │
-                                              └──────────────────┘
-```
-
-Semgrep is the recall engine — fast, deterministic, finds the candidates. Claude is the precision filter — slow, expensive per call, but kills the noise. The combination is what makes the product actually usable on PRs without tuning out developers.
-
----
-
-## Cost per scan (current model)
-
-Default model: `claude-sonnet-4-5` at $3 / $15 per million tokens (input / output).
-
-Per typical PR scan with ~5 candidates:
-- ~5,000 input tokens + ~1,000 output tokens
-- **~$0.03 per scan**
-
-A free-tier user doing 50 scans/month costs you about **$1.50 in API fees**, comfortably under a hypothetical $19/repo/month paid plan.
-
-Use `npm run scan -- <path> --bench` to see exact token usage and cost for your specific repos.
+- **Next.js 15 / React 19 / TypeScript (strict)** with a hand-built, zero-dependency animated UI — no heavy 3D libraries, tiny bundle (~110 kB First Load JS).
+- **Security headers** (CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, referrer policy) applied to every route.
+- **Accessible by default** — visible focus rings, skip link, semantic SVG icons (no emoji in the UI), and full `prefers-reduced-motion` support.
+- **SEO ready** — Open Graph + Twitter cards, JSON-LD, sitemap, and web manifest generated automatically.
 
 ---
 
 ## Roadmap
 
-- **Weekend 1 ✅** — CLI scanner with Semgrep + Claude pipeline
-- **Weekend 2** — GitHub App, webhook handler, PR comments
-- **Weekend 3** — Dashboard, GitHub auth, public marketplace listing
-- **Weekend 4** — Stripe billing, launch (HN, Product Hunt, "I scanned 100 Show HN repos")
-
-Full plan in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- **Weekend 1 ✅** — CLI scanner with the Semgrep + Claude pipeline
+- **Weekend 2 ✅** — GitHub App, webhook handler, PR comments
+- **Weekend 3** — Dashboard, GitHub auth, marketplace listing
+- **Weekend 4** — Stripe billing and launch
 
 ---
 
 ## Contributing
 
-This is a solo founder project, but issues and PRs are welcome. The most valuable contributions:
+Issues and PRs welcome. The most valuable contributions:
 
-1. **New Semgrep rules** for common indie-hacker bug patterns. See [`semgrep-rules/`](semgrep-rules/) for examples.
-2. **Prompt improvements** that reduce false positives without missing real bugs. Track measurements in `scan-results/`.
-3. **Framework adapters** — e.g., Express, Fastify, Hono detection patterns for the auth ruleset.
+1. **New Semgrep rules** for common indie-hacker bug patterns ([`semgrep-rules/`](semgrep-rules/)).
+2. **Prompt improvements** that cut false positives without missing real bugs — measure in `scan-results/` with the built-in review tool.
+3. **Framework adapters** — Express, Fastify, Hono detection patterns for the auth ruleset.
 
 ---
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) — free to use, modify, and ship.

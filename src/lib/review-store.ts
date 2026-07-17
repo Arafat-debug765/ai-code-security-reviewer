@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import type { ReviewedFinding, ScanResult } from '@/types';
 
 /**
@@ -86,32 +87,42 @@ export async function listScans(): Promise<ScanFileMeta[]> {
   const judgments = await loadJudgments();
 
   const metas = await Promise.all(
-    jsonFiles.map(async (filename): Promise<ScanFileMeta> => {
-      const scanId = filename.replace(/\.json$/, '');
-      const full = path.join(SCAN_RESULTS_DIR, filename);
-      const stat = await fs.stat(full);
-      let findingsCount = 0;
-      let repo = scanId;
-      try {
-        const content = JSON.parse(await fs.readFile(full, 'utf8')) as ScanResult;
-        findingsCount = content.findings?.length ?? 0;
-        // We don't have a repo name field on ScanResult, so derive from filename
-        repo = scanId;
-      } catch {
-        // Skip unparseable files
-      }
-      const reviewedCount = judgments.filter((j) => j.scanId === scanId).length;
-      return {
-        scanId,
-        filename,
-        repo,
-        scannedAt: stat.mtime.toISOString(),
-        findingsCount,
-        reviewedCount,
-      };
-    }),
-  );
-  return metas.sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
+  jsonFiles.map(async (filename): Promise<ScanFileMeta | null> => {
+    const scanId = filename.replace(/\.json$/, '');
+    const full = path.join(SCAN_RESULTS_DIR, filename);
+
+    let stat;
+    try {
+      stat = await fs.stat(full);
+    } catch {
+      return null;
+    }
+    if (stat.size === 0) return null;
+
+    let findingsCount = 0;
+    try {
+      const content = JSON.parse(await fs.readFile(full, 'utf8')) as ScanResult;
+      if (!content || !Array.isArray(content.findings)) return null;
+      findingsCount = content.findings.length;
+    } catch {
+      return null;
+    }
+
+    const reviewedCount = judgments.filter((j) => j.scanId === scanId).length;
+    return {
+      scanId,
+      filename,
+      repo: scanId,
+      scannedAt: stat.mtime.toISOString(),
+      findingsCount,
+      reviewedCount,
+    };
+  }),
+);
+return metas
+  .filter((m): m is ScanFileMeta => m !== null)
+  .sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
+  
 }
 
 /**
@@ -198,11 +209,28 @@ export async function loadJudgments(): Promise<Judgment[]> {
 }
 
 /**
+ * Directories the review UI is allowed to read source context from.
+ * The finding's `filePath` is attacker-influenced data (it comes from scan
+ * JSON that could be crafted), so we confine reads to the project tree and
+ * the OS temp dir (where PR clones land) and reject anything that escapes.
+ */
+const READ_ROOTS = [process.cwd(), os.tmpdir()].map((p) => path.resolve(p));
+
+function isPathAllowed(target: string): boolean {
+  const resolved = path.resolve(target);
+  return READ_ROOTS.some((root) => {
+    const rel = path.relative(root, resolved);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  });
+}
+
+/**
  * Read a source file from disk for showing code context in the review UI.
  * Limits to a window of ~30 lines around the finding.
  *
  * The path may be absolute (older scan output) or relative to the scanned
- * repo. We only read if the resolved path actually exists.
+ * repo. Reads are confined to READ_ROOTS to prevent path traversal, and
+ * capped in size so a huge file can't exhaust memory.
  */
 export async function readSourceContext(
   filePath: string,
@@ -210,7 +238,10 @@ export async function readSourceContext(
   endLine: number,
   contextLines = 8,
 ): Promise<{ lines: string[]; firstLineNumber: number } | null> {
+  if (!filePath || !isPathAllowed(filePath)) return null;
   try {
+    const stat = await fs.stat(filePath);
+    if (!stat.isFile() || stat.size > 5_000_000) return null; // cap at ~5MB
     const content = await fs.readFile(filePath, 'utf8');
     const all = content.split('\n');
     const start = Math.max(0, startLine - 1 - contextLines);

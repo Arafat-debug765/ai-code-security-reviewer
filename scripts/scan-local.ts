@@ -33,6 +33,7 @@ interface CliFlags {
   json: boolean;
   bench: boolean;
   preview: boolean;
+  out: string | null;
 }
 
 function parseArgs(argv: string[]): CliFlags {
@@ -42,12 +43,15 @@ function parseArgs(argv: string[]): CliFlags {
     json: false,
     bench: false,
     preview: false,
+    out: null,
   };
   for (const a of args) {
     if (a === '--json') flags.json = true;
     else if (a === '--bench') flags.bench = true;
     else if (a === '--preview') flags.preview = true;
-    else if (a === '-h' || a === '--help') {
+    else if (a === '--out') {
+      flags.out = args[args.indexOf(a) + 1];
+    } else if (a === '-h' || a === '--help') {
       printHelp();
       process.exit(0);
     } else if (!flags.target) flags.target = a;
@@ -66,7 +70,8 @@ Usage:
   pnpm scan <path>              Run full scan, pretty-print results
   pnpm scan <path> --json       Output raw JSON to stdout
   pnpm scan <path> --bench      Print timing and estimated cost
-  pnpm scan <path> --preview    Render the comment as it would appear on GitHub`);
+  pnpm scan <path> --preview    Render the comment as it would appear on GitHub
+  pnpm scan <path> --out <file> Write the raw JSON result to a file`);
 }
 
 async function main(): Promise<void> {
@@ -79,18 +84,23 @@ async function main(): Promise<void> {
     console.error(`Target does not exist: ${target}`);
     process.exit(1);
   }
-
+  
   if (!process.env.ANTHROPIC_API_KEY) {
     console.error('ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key.');
     process.exit(1);
   }
-
   if (!flags.json) {
     console.error(`Scanning ${target}...`);
   }
 
   const result = await scan({ target });
 
+  if (flags.out) {
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(flags.out, JSON.stringify(result, null, 2), 'utf8');
+    console.error(`Wrote ${result.findings.length} findings to ${flags.out}`);
+    return;
+  }
   if (flags.json) {
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
     return;

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" font-family="Inter, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060A13"/>
+      <stop offset="100%" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#263047" stroke-opacity="0.4" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- brand mark -->
+  <g transform="translate(80,72)">
+    <rect width="56" height="56" rx="14" fill="#0D1321" stroke="#263047"/>
+    <path d="M28 10 12 16v11c0 10 6.5 16.5 16 20 9.5-3.5 16-10 16-20V16L28 10Z"
+          transform="translate(0,-1)" fill="rgba(52,211,153,0.10)" stroke="url(#brand)" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M18 27h4l3 5 4-11 3 6h4" transform="translate(0,-1)" fill="none" stroke="url(#brand)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="74" y="26" font-size="22" font-weight="600" fill="#E8EDF6">Code Security</text>
+    <text x="74" y="26" font-size="22" font-weight="600" fill="#34D399" dx="152">Viewer</text>
+  </g>
+
+  <!-- chip -->
+  <g transform="translate(80,220)">
+    <rect width="360" height="40" rx="20" fill="#0D1321" stroke="#263047"/>
+    <circle cx="26" cy="20" r="5" fill="#34D399"/>
+    <text x="44" y="26" font-size="16" font-weight="500" fill="#94A1B8">Semgrep + Claude · free for public repos</text>
+  </g>
+
+  <!-- headline -->
+  <text x="78" y="330" font-size="76" font-weight="700" fill="#E8EDF6">Catch security bugs</text>
+  <text x="78" y="410" font-size="76" font-weight="700" fill="url(#brand)">before they ship.</text>
+
+  <!-- subhead -->
+  <text x="80" y="470" font-size="26" fill="#94A1B8">AI-powered security review on every pull request —</text>
+  <text x="80" y="506" font-size="26" fill="#94A1B8">real, exploitable findings without the SAST noise.</text>
+
+  <!-- footer chips -->
+  <g transform="translate(80,548)" font-size="18" fill="#63708A">
+    <text x="0" y="20">~$0.03 / scan</text>
+    <text x="180" y="20">·</text>
+    <text x="200" y="20">Low false positives</text>
+    <text x="430" y="20">·</text>
+    <text x="450" y="20">No config required</text>
+  </g>
+
+  <!-- decorative shield on the right -->
+  <g transform="translate(880,150)" opacity="0.9">
+    <path d="M150 20 40 60v70c0 66 44 108 110 132 66-24 110-66 110-132V60L150 20Z"
+          fill="rgba(52,211,153,0.06)" stroke="url(#brand)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M96 150h30l18 34 30-74 20 40h34" fill="none" stroke="url(#brand)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
