@@ -145,17 +145,30 @@ async function handlePullRequest(payload: any): Promise<void> {
     // 2. Shallow-clone the head commit. For MVP we use git CLI; for
     //    higher volume you'd switch to GitHub's contents API or a
     //    persistent cache of repo state.
-    const cloneUrl = `https://x-access-token:${await getInstallationToken(installationId)}@github.com/${owner}/${repo}.git`;
-    await runGit(['clone', '--depth', '1', '--quiet', cloneUrl, tmpDir]);
-    await runGit(['-C', tmpDir, 'fetch', '--depth', '1', 'origin', headSha]);
-    await runGit(['-C', tmpDir, 'checkout', '--quiet', headSha]);
+    const token = await getInstallationToken(installationId);
+    const cloneUrl = `https://x-access-token:${token}@github.com/${owner}/${repo}.git`;
+    await runGit(['clone', '--depth', '1', '--quiet', cloneUrl, tmpDir], token);
+    await runGit(['-C', tmpDir, 'fetch', '--depth', '1', 'origin', headSha], token);
+    await runGit(['-C', tmpDir, 'checkout', '--quiet', headSha], token);
 
-    // 3. Scan only the changed files.
-    const absoluteChangedPaths = changedPaths.map((p) => path.join(tmpDir, p));
-    const result = await scan({
+    // 3. Scan only the changed files. scan() drops any path that is a
+    //    symlink or otherwise resolves outside the checkout.
+    const scanned = await scan({
       target: tmpDir,
-      changedFiles: absoluteChangedPaths,
+      changedFiles: changedPaths.map((p) => path.join(tmpDir, p)),
     });
+
+    // Report repo-relative paths: absolute ones leak the server's temp
+    // layout into the PR comment. realpath because os.tmpdir() can be a
+    // symlink (/var -> /private/var on macOS) and scan() returns real paths.
+    const realTmp = await fs.realpath(tmpDir);
+    const result = {
+      ...scanned,
+      findings: scanned.findings.map((f) => ({
+        ...f,
+        filePath: path.relative(realTmp, path.resolve(realTmp, f.filePath)),
+      })),
+    };
 
     // 4. Persist findings.
     await prisma.scan.update({
@@ -174,7 +187,7 @@ async function handlePullRequest(payload: any): Promise<void> {
             ruleId: f.ruleId,
             category: f.category,
             severity: f.severity,
-            filePath: f.filePath.replace(tmpDir + path.sep, ''),
+            filePath: f.filePath,
             startLine: f.startLine,
             endLine: f.endLine,
             confirmed: f.confirmed,
@@ -218,13 +231,24 @@ async function getInstallationToken(installationId: number): Promise<string> {
   return auth.token;
 }
 
-function runGit(args: string[]): Promise<void> {
+/**
+ * Run git. `secret` is scrubbed from the error: git echoes the remote URL,
+ * token included, in some failures, and the message is stored in the DB
+ * (scan.errorMessage) and written to the logs.
+ */
+function runGit(args: string[], secret: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const proc = spawn('git', args, { stdio: 'pipe' });
+    const proc = spawn('git', args, {
+      stdio: 'pipe',
+      // Never block on a credential prompt inside a request handler.
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    });
     let stderr = '';
     proc.stderr.on('data', (c) => (stderr += c.toString()));
     proc.on('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`git ${args[0]} failed: ${stderr}`)),
+      code === 0
+        ? resolve()
+        : reject(new Error(`git ${args[0]} failed: ${stderr.split(secret).join('***')}`)),
     );
     proc.on('error', reject);
   });
