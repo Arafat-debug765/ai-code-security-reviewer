@@ -1,8 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Webhooks } from '@octokit/webhooks';
-import { prisma } from '@/lib/db';
-import { getInstallationOctokit, postScanComment } from '@/lib/github';
-import { scan } from '@/lib/scanner';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -17,20 +13,24 @@ import { spawn } from 'node:child_process';
  *   3. For PRs: clones the repo at the head sha, scans changed files,
  *      posts a comment
  *
- * Production note: scanning inside an HTTP handler is fine for an MVP
- * but you'll want to move this to a background queue (e.g. Upstash QStash,
- * Inngest, or a Vercel Cron + DB queue) once you have >1 scan/minute.
+ * Implementation note: the Octokit / Prisma / scanner modules are imported
+ * lazily inside the handlers. `@octokit/app` is ESM-only and cannot be
+ * evaluated during Next's build-time page-data collection without crashing
+ * ("Class extends value undefined"). Deferring the import to request time
+ * keeps the route buildable while behaving identically at runtime.
+ *
+ * Production note: scanning inside an HTTP handler is fine for an MVP but
+ * you'll want a background queue (Upstash QStash, Inngest, or Vercel Cron +
+ * DB queue) once you have more than ~1 scan/minute.
  */
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // Vercel: max 5min on Pro plan; longer scans need a queue.
 
-const webhookSecret = process.env.GITHUB_APP_WEBHOOK_SECRET;
-
-const webhooks = webhookSecret ? new Webhooks({ secret: webhookSecret }) : null;
-
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  if (!webhooks) {
+  const webhookSecret = process.env.GITHUB_APP_WEBHOOK_SECRET;
+  if (!webhookSecret) {
     return NextResponse.json(
       { error: 'GITHUB_APP_WEBHOOK_SECRET not configured' },
       { status: 500 },
@@ -45,12 +45,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const body = await req.text();
+
+  const { Webhooks } = await import('@octokit/webhooks');
+  const webhooks = new Webhooks({ secret: webhookSecret });
   const verified = await webhooks.verify(body, signature);
   if (!verified) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
   }
 
-  const payload = JSON.parse(body);
+  let payload: any;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
 
   try {
     if (event === 'installation' && payload.action === 'created') {
@@ -73,6 +81,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 }
 
 async function handleInstallationCreated(payload: any): Promise<void> {
+  const { prisma } = await import('@/lib/db');
   const installation = payload.installation;
   await prisma.installation.upsert({
     where: { id: installation.id },
@@ -103,6 +112,10 @@ async function handleInstallationCreated(payload: any): Promise<void> {
 }
 
 async function handlePullRequest(payload: any): Promise<void> {
+  const { prisma } = await import('@/lib/db');
+  const { getInstallationOctokit, postScanComment } = await import('@/lib/github');
+  const { scan } = await import('@/lib/scanner');
+
   const installationId: number = payload.installation.id;
   const owner: string = payload.repository.owner.login;
   const repo: string = payload.repository.name;
@@ -225,6 +238,7 @@ async function handlePullRequest(payload: any): Promise<void> {
 async function getInstallationToken(installationId: number): Promise<string> {
   // Octokit caches and refreshes this internally; we just need the raw
   // token string for the git clone URL.
+  const { getInstallationOctokit } = await import('@/lib/github');
   const octokit = await getInstallationOctokit(installationId);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const auth = await (octokit as any).auth();

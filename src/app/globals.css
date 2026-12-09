@@ -1,3 +1,234 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============================================================================
+   Design tokens
+   ========================================================================== */
+:root {
+  /* Surfaces (RGB channels so Tailwind alpha modifiers work) */
+  --bg: 6 10 19; /* #060A13 deep navy-black */
+  --surface: 13 19 33; /* #0D1321 */
+  --elevated: 19 27 45; /* #131B2D */
+  --line: 38 48 71; /* #263047 */
+  --fg: 232 237 246; /* #E8EDF6 */
+  --muted: 148 161 184; /* #94A1B8 */
+  --faint: 99 112 138; /* #63708A */
+
+  /* Brand — emerald "secure" green + cyan + violet accents */
+  --brand: 52 211 153; /* #34D399 */
+  --brand-soft: 16 185 129; /* #10B981 */
+  --cyan: 34 211 238; /* #22D3EE */
+  --violet: 167 139 250; /* #A78BFA */
+  --danger: 251 113 133; /* #FB7185 */
+  --warn: 251 191 36; /* #FBBF24 */
+}
+
+/* ============================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  * {
+    border-color: rgb(var(--line));
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--fg));
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgb(var(--brand) / 0.28);
+    color: rgb(var(--fg));
+  }
+
+  /* Visible, on-brand focus ring for keyboard users */
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgb(var(--bg));
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--line));
+    border: 3px solid rgb(var(--bg));
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--faint));
+  }
+}
+
+/* ============================================================================
+   Reusable component classes
+   ========================================================================== */
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-container px-6 sm:px-8;
+  }
+
+  /* Frosted glass surface used across cards, nav, modals */
+  .glass {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--surface) / 0.7),
+      rgb(var(--surface) / 0.4)
+    );
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgb(var(--line) / 0.7);
+  }
+
+  /* Gradient headline text */
+  .text-gradient {
+    background: linear-gradient(
+      120deg,
+      rgb(var(--fg)) 0%,
+      rgb(var(--fg)) 40%,
+      rgb(var(--brand)) 70%,
+      rgb(var(--cyan)) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-brand-gradient {
+    background: linear-gradient(120deg, rgb(var(--brand)), rgb(var(--cyan)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Primary CTA */
+  .btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-bg transition-all duration-200;
+    background: linear-gradient(120deg, rgb(var(--brand)), rgb(var(--cyan)));
+    box-shadow: 0 8px 30px -8px rgb(var(--brand) / 0.6);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 40px -10px rgb(var(--brand) / 0.8);
+  }
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  /* Secondary / ghost CTA */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white/[0.02] px-5 py-3 text-sm font-semibold text-fg transition-all duration-200 hover:border-faint hover:bg-white/[0.05];
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-line bg-white/[0.03] px-3 py-1 text-xs font-medium text-muted;
+  }
+
+  /* Animated gradient border card */
+  .card {
+    @apply relative rounded-2xl border border-line bg-surface/60 p-6 transition-all duration-300;
+  }
+  .card:hover {
+    border-color: rgb(var(--faint) / 0.8);
+    transform: translateY(-4px);
+  }
+
+  /* Faint grid + radial glow background layer */
+  .bg-grid {
+    background-image:
+      linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+}
+
+/* ============================================================================
+   3D + motion utilities
+   ========================================================================== */
+@layer utilities {
+  .perspective {
+    perspective: 1400px;
+  }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+
+  /* Scroll-reveal: elements start hidden, .is-visible reveals them */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.06),
+      transparent
+    );
+    animation: shimmer 2.5s infinite;
+  }
+
+  .glow-brand {
+    box-shadow: 0 0 60px -12px rgb(var(--brand) / 0.55);
+  }
+}
+
+/* ============================================================================
+   Reduced motion: honor the user's OS preference (a11y)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
