@@ -50,6 +50,7 @@ test('comment shows confirmed findings only', () => {
     ]),
   );
   assert.match(body, /1 issue found/);
+  assert.match(body, /Scanned 2 candidates, suppressed 1 likely false positive\./);
   assert.match(body, /real\.ts/);
   assert.doesNotMatch(body, /false-positive\.ts/);
 });
