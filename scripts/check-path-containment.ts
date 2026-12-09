@@ -11,7 +11,7 @@ import path from 'node:path';
 import { resolveInsideRoot } from '../src/lib/scanner';
 
 async function main(): Promise<void> {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'aicsr-check-'));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'vulnsift-check-'));
   try {
     const repo = path.join(base, 'repo');
     await fs.mkdir(path.join(repo, 'src'), { recursive: true });

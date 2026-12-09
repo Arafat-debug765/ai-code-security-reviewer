@@ -35,7 +35,7 @@ semgrep --version
 ### 2. Install project dependencies
 
 ```bash
-cd ai-code-security-reviewer
+cd vulnsift
 npm install
 ```
 
@@ -103,7 +103,7 @@ npm run db:generate
 
 1. Go to https://github.com/settings/apps/new (or your org's apps page)
 2. Fill in:
-   - **GitHub App name:** something unique, e.g. `aicsr-dev` (you'll change this for prod)
+   - **GitHub App name:** something unique, e.g. `vulnsift-dev` (you'll change this for prod)
    - **Homepage URL:** `http://localhost:3000` for dev, your Vercel URL for prod
    - **Webhook URL:** `http://localhost:3000/api/github/webhook` for dev. For local dev you'll need a tunnel (see below).
    - **Webhook secret:** generate a random string (`openssl rand -hex 32`) and paste here

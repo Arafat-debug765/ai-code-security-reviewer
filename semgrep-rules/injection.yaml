@@ -5,10 +5,11 @@
 rules:
   - id: raw-sql-with-user-input
     pattern-either:
-      - pattern: db.query(`... ${$INPUT} ...`)
+      # No spaces around ${...}: Semgrep matches template text literally.
+      - pattern: $DB.query(`...${$INPUT}...`)
       - pattern: prisma.$queryRawUnsafe($Q)
       - pattern: prisma.$executeRawUnsafe($Q)
-      - pattern: knex.raw(`... ${$INPUT} ...`)
+      - pattern: knex.raw(`...${$INPUT}...`)
     message: >-
       SQL query built via string interpolation. Use parameterized queries
       via the tagged-template `prisma.$queryRaw` form, not `$queryRawUnsafe`.

@@ -5,7 +5,7 @@ import {
 } from '@/prompts/security-review';
 import type { SemgrepFinding, ReviewedFinding } from '@/types';
 
-const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5';
+const MODEL = process.env.CLAUDE_MODEL ?? 'claude-opus-5-5';
 
 let _client: Anthropic | null = null;
 
@@ -48,10 +48,29 @@ export async function reviewFinding(
 
   const response = await client.messages.create({
     model: MODEL,
-    max_tokens: 1024,
+    // Opus 5.5 always thinks, and thinking tokens count against max_tokens,
+    // so leave headroom; the JSON answer itself is short.
+    max_tokens: 16000,
     system: SECURITY_REVIEW_SYSTEM_PROMPT,
     messages: [{ role: 'user', content: userMessage }],
   });
+
+  // Safety classifiers can decline (HTTP 200, stop_reason "refusal"). The
+  // SDK pinned here predates that value in its types, hence the cast.
+  if ((response.stop_reason as string) === 'refusal') {
+    return {
+      reviewed: {
+        ...finding,
+        confirmed: false,
+        confidence: 'low',
+        llmExplanation: 'Model declined to review this finding; suppressed.',
+      },
+      usage: {
+        input: response.usage.input_tokens,
+        output: response.usage.output_tokens,
+      },
+    };
+  }
 
   const textBlock = response.content.find((b) => b.type === 'text');
   if (!textBlock || textBlock.type !== 'text') {
@@ -86,7 +105,7 @@ interface ParsedResponse {
  * Parse Claude's JSON response. We're lenient: if the model wraps it in
  * markdown fences despite instructions, we strip them.
  */
-function parseLLMResponse(raw: string): ParsedResponse {
+export function parseLLMResponse(raw: string): ParsedResponse {
   let cleaned = raw.trim();
   // Strip ```json ... ``` fences if present
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');

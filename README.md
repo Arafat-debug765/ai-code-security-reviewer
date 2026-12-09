@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./public/favicon.svg" width="72" height="72" alt="AI Code Security Viewer logo" />
+<img src="./public/favicon.svg" width="72" height="72" alt="VulnSift logo" />
 
-# AI Code Security Viewer
+# VulnSift
 
 ### Catch security bugs before they ship.
 
@@ -18,7 +18,7 @@ AI-powered security review on **every pull request**. Semgrep finds the candidat
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-FBBF24?style=flat-square" />
 </p>
 
-<img src="./public/og.png" width="820" alt="AI Code Security Viewer — catch security bugs before they ship" />
+<img src="./public/og.png" width="820" alt="VulnSift — catch security bugs before they ship" />
 
 </div>
 
@@ -51,6 +51,37 @@ Semgrep is the recall engine — fast, deterministic, finds candidates. Claude i
 | 🍪 **Insecure config** | Wildcard CORS, missing cookie flags, weak JWT settings |
 
 See [`semgrep-rules/`](semgrep-rules/) for the full ruleset — add your own patterns and Claude will filter and explain their findings just like the built-ins.
+
+---
+
+## Use it as a GitHub Action (2 minutes, nothing to host)
+
+1. Add your Anthropic API key as a repository secret named `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions).
+2. Add `.github/workflows/security-review.yml`:
+
+```yaml
+name: Security review
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Arafat-debug765/vulnsift@main
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # model: claude-sonnet-5-5   # cheaper; default is claude-opus-5-5
+```
+
+Every PR gets one comment listing only the findings Claude confirmed. Later pushes edit that comment instead of adding new ones. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
+
+Prefer a hosted bot with history and a dashboard? Install the GitHub App instead. See [`docs/SETUP.md`](docs/SETUP.md).
 
 ---
 
@@ -89,9 +120,9 @@ npm run build && npm start   # production build
 
 ## Cost per scan
 
-Default model: `claude-sonnet-4-5` ($3 / $15 per million input / output tokens).
+Default model: `claude-opus-5-5` ($4 / $20 per million input / output tokens). Set `CLAUDE_MODEL=claude-sonnet-5-5` ($2 / $10) to halve that.
 
-A typical PR scan (~5 candidates) uses ~5,000 input + ~1,000 output tokens ≈ **$0.03**. A free-tier user doing 50 scans/month costs about **$1.50** in API fees — comfortably under a $19/repo/month paid plan. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
+Measured: a scan with 4 Semgrep candidates used 4,483 input + 2,490 output tokens (the model thinks before answering) ≈ **$0.07** on the default model. Cost grows with the number of candidates, not repo size. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
 
 ---
 
@@ -105,12 +136,15 @@ src/
     scanner.ts             # Orchestrator: Semgrep → Claude → results
     semgrep.ts             # Semgrep CLI wrapper
     claude.ts              # LLM false-positive filter
-    github.ts              # PR comment posting
+    github.ts              # PR comment posting (one comment, updated in place)
+    comment-renderer.ts    # Markdown for the PR comment (confirmed findings only)
     review-store.ts        # Local review-tool data (path-traversal hardened)
   prompts/
     security-review.ts     # The system prompt (the most important file)
 semgrep-rules/             # Custom ruleset — the seed for detection quality
 scripts/scan-local.ts      # The CLI you can run today
+tests/                     # Unit tests (npm test)
+action.yml                 # GitHub Action entry point
 ```
 
 Full details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · setup in [`docs/SETUP.md`](docs/SETUP.md) · plan in [`docs/ROADMAP.md`](docs/ROADMAP.md).
@@ -142,6 +176,8 @@ Issues and PRs welcome. The most valuable contributions:
 1. **New Semgrep rules** for common indie-hacker bug patterns ([`semgrep-rules/`](semgrep-rules/)).
 2. **Prompt improvements** that cut false positives without missing real bugs — measure in `scan-results/` with the built-in review tool.
 3. **Framework adapters** — Express, Fastify, Hono detection patterns for the auth ruleset.
+
+Before opening a PR, run `npm run typecheck && npm test && npm run build` (CI runs the same). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
 
 ---
 

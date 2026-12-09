@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,7 +9,8 @@ import { spawn } from 'node:child_process';
  *
  * Weekend 2 deliverable. This handler:
  *   1. Verifies the webhook signature
- *   2. Handles `installation.created` and `pull_request.opened|synchronize`
+ *   2. Handles `installation.created`, `installation_repositories.added`
+ *      and `pull_request.opened|synchronize`
  *   3. For PRs: clones the repo at the head sha, scans changed files,
  *      posts a comment
  *
@@ -67,11 +68,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       event === 'pull_request' &&
       (payload.action === 'opened' || payload.action === 'synchronize')
     ) {
-      // Don't await — return 200 fast so GitHub doesn't time us out.
-      // Errors are logged in handlePullRequest.
-      handlePullRequest(payload).catch((err) =>
-        console.error('PR scan failed:', err),
+      // Return 200 fast so GitHub doesn't time us out. after() keeps the
+      // function alive until the scan finishes; a bare unawaited promise is
+      // frozen or killed on serverless hosts once the response is sent.
+      after(() =>
+        handlePullRequest(payload).catch((err) =>
+          console.error('PR scan failed:', err),
+        ),
       );
+    } else if (event === 'installation_repositories') {
+      await handleInstallationRepositories(payload);
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -96,15 +102,31 @@ async function handleInstallationCreated(payload: any): Promise<void> {
     },
   });
 
-  // Add the repos selected during install.
-  for (const repo of payload.repositories ?? []) {
+  await upsertRepos(installation.id, payload.repositories ?? []);
+}
+
+/**
+ * Repos added to an existing installation. Removals need no handling: GitHub
+ * stops sending events for them, and deleting the Repo row would cascade away
+ * its scan history.
+ */
+async function handleInstallationRepositories(payload: any): Promise<void> {
+  // The installation row may be missing if the app was installed before the
+  // webhook was configured; register it first so the repo FK holds.
+  await handleInstallationCreated({ installation: payload.installation });
+  await upsertRepos(payload.installation.id, payload.repositories_added ?? []);
+}
+
+async function upsertRepos(installationId: number, repos: any[]): Promise<void> {
+  const { prisma } = await import('@/lib/db');
+  for (const repo of repos) {
     await prisma.repo.upsert({
       where: { githubId: BigInt(repo.id) },
       create: {
         githubId: BigInt(repo.id),
         fullName: repo.full_name,
         isPrivate: repo.private,
-        installationId: installation.id,
+        installationId,
       },
       update: { fullName: repo.full_name, isPrivate: repo.private },
     });
@@ -140,16 +162,17 @@ async function handlePullRequest(payload: any): Promise<void> {
     },
   });
 
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'aicsr-'));
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vulnsift-'));
   try {
     const octokit = await getInstallationOctokit(installationId);
 
     // 1. Fetch the list of files changed in the PR.
-    const { data: files } = await octokit.pulls.listFiles({
+    //    per_page caps at 100; paginate so large PRs aren't silently truncated.
+    const files = await octokit.paginate(octokit.pulls.listFiles, {
       owner,
       repo,
       pull_number: prNumber,
-      per_page: 300,
+      per_page: 100,
     });
     const changedPaths = files
       .filter((f) => f.status !== 'removed')

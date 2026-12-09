@@ -9,7 +9,7 @@ export function Logo({ withWordmark = true }: { withWordmark?: boolean }): React
     <Link
       href="/"
       className="group inline-flex items-center gap-2.5"
-      aria-label="AI Code Security Viewer — home"
+      aria-label="VulnSift — home"
     >
       <span className="relative grid h-9 w-9 place-items-center">
         <svg viewBox="0 0 40 40" className="h-9 w-9" aria-hidden="true">
@@ -39,7 +39,7 @@ export function Logo({ withWordmark = true }: { withWordmark?: boolean }): React
       </span>
       {withWordmark && (
         <span className="text-[15px] font-semibold tracking-tight text-fg">
-          Code Security<span className="text-brand"> Viewer</span>
+          Vuln<span className="text-brand">Sift</span>
         </span>
       )}
     </Link>
