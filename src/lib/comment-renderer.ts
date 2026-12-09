@@ -21,7 +21,7 @@ function renderBody(result: ScanResult): string {
   if (findings.length === 0) {
     return `### 🛡️ Security review
 
-No issues found across ${stats.semgrepFindings} candidates in ${Math.round(stats.durationMs / 1000)}s.
+No issues found across ${count(stats.semgrepFindings, 'candidate')} in ${Math.round(stats.durationMs / 1000)}s.
 
 <sub>Powered by VulnSift</sub>`;
   }
@@ -45,7 +45,7 @@ No issues found across ${stats.semgrepFindings} candidates in ${Math.round(stats
 ${sections.join('\n\n')}
 
 ---
-<sub>Scanned ${stats.semgrepFindings} candidates, suppressed ${stats.falsePositives} likely false positives. Powered by VulnSift.</sub>`;
+<sub>Scanned ${count(stats.semgrepFindings, 'candidate')}, suppressed ${count(stats.falsePositives, 'likely false positive')}. Powered by VulnSift.</sub>`;
 }
 
 function renderFinding(f: ReviewedFinding): string {
@@ -72,4 +72,7 @@ function severityEmoji(s: string): string {
       info: 'ℹ️',
     } as Record<string, string>
   )[s] ?? '🔹';
+}
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }
