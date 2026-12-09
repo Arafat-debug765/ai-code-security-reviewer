@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ai-code-security-viewer.vercel.app';
+const base = process.env.NEXT_PUBLIC_APP_URL || 'https://vulnsift.vercel.app';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

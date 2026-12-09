@@ -14,7 +14,7 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-mono',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ai-code-security-viewer.vercel.app';
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://vulnsift.vercel.app';
 const title = 'VulnSift — Catch security bugs before they ship';
 const description =
   'AI-powered security review on every pull request. Semgrep finds the candidates, Claude filters the noise, and you get real, exploitable findings as PR comments — without enterprise SAST false positives.';
