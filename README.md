@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./public/favicon.svg" width="72" height="72" alt="AI Code Security Viewer logo" />
+<img src="./public/favicon.svg" width="72" height="72" alt="VulnSift logo" />
 
-# AI Code Security Viewer
+# VulnSift
 
 ### Catch security bugs before they ship.
 
@@ -18,7 +18,7 @@ AI-powered security review on **every pull request**. Semgrep finds the candidat
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-FBBF24?style=flat-square" />
 </p>
 
-<img src="./public/og.png" width="820" alt="AI Code Security Viewer — catch security bugs before they ship" />
+<img src="./public/og.png" width="820" alt="VulnSift — catch security bugs before they ship" />
 
 </div>
 
@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Arafat-debug765/ai-code-security-reviewer@main
+      - uses: Arafat-debug765/vulnsift@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # model: claude-sonnet-5-5   # cheaper; default is claude-opus-5-5

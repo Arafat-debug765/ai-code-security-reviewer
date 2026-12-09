@@ -162,7 +162,7 @@ async function handlePullRequest(payload: any): Promise<void> {
     },
   });
 
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'aicsr-'));
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vulnsift-'));
   try {
     const octokit = await getInstallationOctokit(installationId);
 

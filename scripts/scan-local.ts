@@ -68,7 +68,7 @@ function parseArgs(argv: string[]): CliFlags {
 }
 
 function printHelp(): void {
-  console.log(`AI Code Security Reviewer — local CLI
+  console.log(`VulnSift — local CLI
 
 Usage:
   pnpm scan <path>              Run full scan, pretty-print results

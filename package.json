@@ -1,5 +1,5 @@
 {
-  "name": "ai-code-security-reviewer",
+  "name": "vulnsift",
   "version": "0.1.0",
   "private": true,
   "description": "AI-powered code security reviewer for indie hackers and small teams. Runs Semgrep + Claude on every PR, posts findings as PR comments.",

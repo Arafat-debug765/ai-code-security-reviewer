@@ -45,7 +45,7 @@ export function Footer({ repoUrl }: { repoUrl: string }): React.ReactElement {
 
       <div className="border-t border-line/70">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 text-xs text-faint sm:flex-row">
-          <p>© {year} AI Code Security Viewer · MIT licensed</p>
+          <p>© {year} VulnSift · MIT licensed</p>
           <p>Built for indie hackers and small teams.</p>
         </div>
       </div>

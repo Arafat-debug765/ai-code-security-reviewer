@@ -2,7 +2,7 @@ import type { ReviewedFinding, ScanResult } from '@/types';
 
 // Hidden marker so the bot can find and update its own comment instead of
 // posting a new one on every push.
-export const COMMENT_MARKER = '<!-- ai-code-security-reviewer -->';
+export const COMMENT_MARKER = '<!-- vulnsift -->';
 
 /**
  * Format a ScanResult as a markdown PR comment.
@@ -23,7 +23,7 @@ function renderBody(result: ScanResult): string {
 
 No issues found across ${stats.semgrepFindings} candidates in ${Math.round(stats.durationMs / 1000)}s.
 
-<sub>Powered by AI Code Security Reviewer</sub>`;
+<sub>Powered by VulnSift</sub>`;
   }
 
   const groupedBySeverity: Record<string, ReviewedFinding[]> = {};
@@ -45,7 +45,7 @@ No issues found across ${stats.semgrepFindings} candidates in ${Math.round(stats
 ${sections.join('\n\n')}
 
 ---
-<sub>Scanned ${stats.semgrepFindings} candidates, suppressed ${stats.falsePositives} likely false positives. Powered by AI Code Security Reviewer.</sub>`;
+<sub>Scanned ${stats.semgrepFindings} candidates, suppressed ${stats.falsePositives} likely false positives. Powered by VulnSift.</sub>`;
 }
 
 function renderFinding(f: ReviewedFinding): string {

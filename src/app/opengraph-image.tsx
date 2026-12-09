@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'AI Code Security Viewer — catch security bugs before they ship';
+export const alt = 'VulnSift — catch security bugs before they ship';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -60,8 +60,8 @@ export default function Image(): ImageResponse {
             </svg>
           </div>
           <div style={{ display: 'flex', fontSize: 26, fontWeight: 600 }}>
-            <span>Code Security&nbsp;</span>
-            <span style={{ color: '#34D399' }}>Viewer</span>
+            <span>Vuln</span>
+            <span style={{ color: '#34D399' }}>Sift</span>
           </div>
         </div>
 

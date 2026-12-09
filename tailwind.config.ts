@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Design system for AI Code Security Viewer.
+ * Design system for VulnSift.
  * Dark, OLED-friendly developer-tool aesthetic: deep navy canvas,
  * emerald→cyan "secure scan" accent, precise Inter/JetBrains type.
  * All colors are exposed as CSS variables (see globals.css) so the whole

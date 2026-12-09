@@ -1,4 +1,4 @@
-// Prisma schema for AI Code Security Reviewer.
+// Prisma schema for VulnSift.
 //
 // Weekend 2 task: run `pnpm db:push` to create these tables in your
 // Neon Postgres instance (the connection string goes in DATABASE_URL).

@@ -442,7 +442,7 @@ function PrCommentDemo(): React.ReactElement {
     <div className="glass overflow-hidden rounded-2xl shadow-card">
       <div className="flex items-center gap-2 border-b border-line/70 bg-white/[0.02] px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-brand" />
-        <span className="text-sm font-semibold text-fg">Code Security Viewer</span>
+        <span className="text-sm font-semibold text-fg">VulnSift</span>
         <span className="text-xs text-faint">commented on this pull request</span>
         <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">bot</span>
       </div>

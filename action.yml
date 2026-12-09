@@ -1,4 +1,4 @@
-name: AI Code Security Reviewer
+name: VulnSift
 description: Semgrep finds candidate vulnerabilities in a PR's changed files; Claude filters false positives and explains the rest in one PR comment.
 branding:
   icon: shield
@@ -61,7 +61,7 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         PR: ${{ github.event.pull_request.number }}
       run: |
-        marker='<!-- ai-code-security-reviewer -->'
+        marker='<!-- vulnsift -->'
         id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
           --jq ".[] | select(.user.type == \"Bot\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
         if [ -n "$id" ]; then

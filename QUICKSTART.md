@@ -13,7 +13,7 @@ You need three things on your machine:
 ## Setup
 
 ```bash
-cd ai-code-security-reviewer
+cd vulnsift
 npm install
 cp .env.example .env
 ```

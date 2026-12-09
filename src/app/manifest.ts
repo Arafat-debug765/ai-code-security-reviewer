@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'AI Code Security Viewer',
-    short_name: 'Security Viewer',
+    name: 'VulnSift',
+    short_name: 'VulnSift',
     description: 'AI-powered security review on every pull request.',
     start_url: '/',
     display: 'standalone',

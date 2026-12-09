@@ -15,7 +15,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ai-code-security-viewer.vercel.app';
-const title = 'AI Code Security Viewer — Catch security bugs before they ship';
+const title = 'VulnSift — Catch security bugs before they ship';
 const description =
   'AI-powered security review on every pull request. Semgrep finds the candidates, Claude filters the noise, and you get real, exploitable findings as PR comments — without enterprise SAST false positives.';
 
@@ -23,10 +23,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: title,
-    template: '%s · AI Code Security Viewer',
+    template: '%s · VulnSift',
   },
   description,
-  applicationName: 'AI Code Security Viewer',
+  applicationName: 'VulnSift',
   keywords: [
     'AI code security',
     'security review',
@@ -40,14 +40,14 @@ export const metadata: Metadata = {
     'Next.js security',
     'indie hacker security',
   ],
-  authors: [{ name: 'AI Code Security Viewer' }],
-  creator: 'AI Code Security Viewer',
+  authors: [{ name: 'VulnSift' }],
+  creator: 'VulnSift',
   openGraph: {
     type: 'website',
     url: siteUrl,
     title,
     description,
-    siteName: 'AI Code Security Viewer',
+    siteName: 'VulnSift',
     // og:image is generated as a PNG by app/opengraph-image.tsx
   },
   twitter: {
@@ -78,7 +78,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'AI Code Security Viewer',
+  name: 'VulnSift',
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Web, GitHub',
   description,

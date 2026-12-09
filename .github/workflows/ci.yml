@@ -17,6 +17,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install semgrep
       - run: npm ci
       - run: npx prisma generate
       - run: npm run typecheck
