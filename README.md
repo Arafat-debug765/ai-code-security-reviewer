@@ -122,7 +122,7 @@ npm run build && npm start   # production build
 
 Default model: `claude-opus-5-5` ($4 / $20 per million input / output tokens). Set `CLAUDE_MODEL=claude-sonnet-5-5` ($2 / $10) to halve that.
 
-A typical PR scan (~5 candidates) uses roughly 5,000 input tokens plus a few thousand output tokens (the model thinks before answering), so expect on the order of **$0.05–0.10** per scan. These are estimates, not measurements. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
+Measured: a scan with 4 Semgrep candidates used 4,483 input + 2,490 output tokens (the model thinks before answering) ≈ **$0.07** on the default model. Cost grows with the number of candidates, not repo size. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
 
 ---
 

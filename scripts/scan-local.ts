@@ -122,12 +122,25 @@ async function main(): Promise<void> {
     return;
   }
 
+  // Human-facing output gets repo-relative paths: absolute ones leak the
+  // machine layout (e.g. /home/runner/work/... in the Action's PR comment).
+  // --json/--out keep absolute paths; the review tool reads source by them.
+  // realpath: scan() returns real paths, and target may sit under a symlink.
+  const realTarget = await fs.realpath(target);
+  const shown = {
+    ...result,
+    findings: result.findings.map((f) => ({
+      ...f,
+      filePath: path.relative(realTarget, f.filePath) || f.filePath,
+    })),
+  };
+
   if (flags.preview) {
-    console.log(renderComment(result));
+    console.log(renderComment(shown));
     return;
   }
 
-  printHumanReadable(result, flags.bench);
+  printHumanReadable(shown, flags.bench);
 }
 
 function printHumanReadable(
