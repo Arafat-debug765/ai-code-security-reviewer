@@ -20,13 +20,12 @@ import 'dotenv/config';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { scan } from '../src/lib/scanner';
-// import { renderComment } from '../src/lib/github';
 import { renderComment } from '../src/lib/comment-renderer';
 
-// Pricing for claude-sonnet-4-5 in USD per million tokens.
+// Pricing for claude-opus-5-5 (the default CLAUDE_MODEL) in USD per million tokens.
 // Update if you switch models. See https://docs.claude.com/en/docs/about-claude/pricing
-const PRICE_INPUT_PER_MTOK = 3;
-const PRICE_OUTPUT_PER_MTOK = 15;
+const PRICE_INPUT_PER_MTOK = 4;
+const PRICE_OUTPUT_PER_MTOK = 20;
 
 interface CliFlags {
   target: string;
@@ -34,6 +33,7 @@ interface CliFlags {
   bench: boolean;
   preview: boolean;
   out: string | null;
+  changed: string | null;
 }
 
 function parseArgs(argv: string[]): CliFlags {
@@ -44,13 +44,17 @@ function parseArgs(argv: string[]): CliFlags {
     bench: false,
     preview: false,
     out: null,
+    changed: null,
   };
-  for (const a of args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
     if (a === '--json') flags.json = true;
     else if (a === '--bench') flags.bench = true;
     else if (a === '--preview') flags.preview = true;
     else if (a === '--out') {
-      flags.out = args[args.indexOf(a) + 1];
+      flags.out = args[++i];
+    } else if (a === '--changed') {
+      flags.changed = args[++i];
     } else if (a === '-h' || a === '--help') {
       printHelp();
       process.exit(0);
@@ -71,7 +75,10 @@ Usage:
   pnpm scan <path> --json       Output raw JSON to stdout
   pnpm scan <path> --bench      Print timing and estimated cost
   pnpm scan <path> --preview    Render the comment as it would appear on GitHub
-  pnpm scan <path> --out <file> Write the raw JSON result to a file`);
+  pnpm scan <path> --out <file> Write the raw JSON result to a file
+  pnpm scan <path> --changed <file>
+                                Scan only the paths listed (one per line,
+                                relative to <path>), e.g. a PR's changed files`);
 }
 
 async function main(): Promise<void> {
@@ -93,7 +100,16 @@ async function main(): Promise<void> {
     console.error(`Scanning ${target}...`);
   }
 
-  const result = await scan({ target });
+  // Paths come from a file we don't control (e.g. a PR's file list); scan()
+  // drops any that are missing, symlinked or resolve outside target.
+  const changedFiles = flags.changed
+    ? (await fs.readFile(flags.changed, 'utf8'))
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((p) => path.join(target, p))
+    : undefined;
+  const result = await scan({ target, changedFiles });
 
   if (flags.out) {
     const { writeFile } = await import('node:fs/promises');
@@ -118,7 +134,8 @@ function printHumanReadable(
   result: Awaited<ReturnType<typeof scan>>,
   bench: boolean,
 ): void {
-  const { findings, stats } = result;
+  const { stats } = result;
+  const findings = result.findings.filter((f) => f.confirmed);
   console.log('');
   console.log(`Findings: ${findings.length} confirmed, ${stats.falsePositives} suppressed`);
   console.log(`Semgrep candidates: ${stats.semgrepFindings}`);

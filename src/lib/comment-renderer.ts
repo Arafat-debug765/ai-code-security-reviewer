@@ -1,11 +1,22 @@
 import type { ReviewedFinding, ScanResult } from '@/types';
 
+// Hidden marker so the bot can find and update its own comment instead of
+// posting a new one on every push.
+export const COMMENT_MARKER = '<!-- ai-code-security-reviewer -->';
+
 /**
  * Format a ScanResult as a markdown PR comment.
  * Pure function — no GitHub/Octokit dependencies, safe to use from the CLI.
  */
 export function renderComment(result: ScanResult): string {
-  const { findings, stats } = result;
+  return `${COMMENT_MARKER}\n${renderBody(result)}`;
+}
+
+function renderBody(result: ScanResult): string {
+  const { stats } = result;
+  // Only Claude-confirmed findings reach the PR; the rest are likely false
+  // positives (still stored in the DB for the review tool).
+  const findings = result.findings.filter((f) => f.confirmed);
 
   if (findings.length === 0) {
     return `### 🛡️ Security review

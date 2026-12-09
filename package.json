@@ -14,6 +14,7 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts && tsx scripts/check-path-containment.ts",
     "check": "tsx scripts/check-path-containment.ts"
   },
   "dependencies": {
