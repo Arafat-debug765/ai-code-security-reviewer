@@ -22,10 +22,14 @@ import {
   Terminal,
 } from '@/components/icons';
 
-const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com';
+// `||` not `??`: an env var set to "" (common in hosting dashboards) must
+// still fall back, or every link becomes a bare https://github.com.
+const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL || 'https://github.com/Arafat-debug765/vulnsift';
+// No GitHub App is published yet, so "Install" points at the Action setup.
+const ACTION_SETUP_URL = `${REPO_URL}#use-it-as-a-github-action-2-minutes-nothing-to-host`;
 
 export default function Home(): React.ReactElement {
-  const installUrl = process.env.NEXT_PUBLIC_GITHUB_APP_INSTALL_URL ?? `${REPO_URL}`;
+  const installUrl = process.env.NEXT_PUBLIC_GITHUB_APP_INSTALL_URL || ACTION_SETUP_URL;
 
   return (
     <>
@@ -72,7 +76,7 @@ export default function Home(): React.ReactElement {
               </Reveal>
 
               <Reveal as="ul" delay={240} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-                {['~$0.03 per scan', 'Low false-positive rate', 'No config required'].map((t) => (
+                {['~$0.07 per scan', 'Low false-positive rate', 'No config required'].map((t) => (
                   <li key={t} className="inline-flex items-center gap-2">
                     <Check className="h-4 w-4 text-brand" /> {t}
                   </li>
@@ -321,7 +325,7 @@ const STEPS = [
 ];
 
 const STATS = [
-  { value: '~$0.03', label: 'Average cost per PR scan' },
+  { value: '~$0.07', label: 'Average cost per PR scan' },
   { value: '< 60s', label: 'Typical scan time on a diff' },
   { value: '8+', label: 'Vulnerability classes covered' },
 ];
@@ -333,7 +337,7 @@ const FAQS = [
   },
   {
     q: 'What does it cost to run?',
-    a: 'A typical PR scan uses about 5,000 input and 1,000 output tokens on Claude — roughly $0.03. Fifty scans a month costs about $1.50 in API fees. Public repositories are free; private repos are a flat $19 per repo per month.',
+    a: 'A measured scan with 4 candidates used about 4,500 input and 2,500 output tokens on Claude — roughly $0.07. Fifty scans a month costs about $3.50 in API fees. Public repositories are free; private repos are a flat $19 per repo per month.',
   },
   {
     q: 'Does my code leave my environment?',
